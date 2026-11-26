@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paper Import LC Costing Software</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <!-- Ultra-Compact Top Toolbar (Screen Only) -->
+  <header class="app-header no-print">
+    <div class="header-content">
+      <div class="logo-area">
+        <span class="logo-icon">📄</span>
+        <span class="app-title">Paper Import LC Costing</span>
+      </div>
+
+      <!-- Interactive Smart Search & Cloud Sync Bar -->
+      <div class="header-search-wrap" id="headerSearchWrap">
+        <div class="search-input-box">
+          <span class="search-icon-lens">🔍</span>
+          <input type="text" id="inputSearchLc" placeholder="Search LC, Brand, or SL..."
+            class="header-search-input" autocomplete="off" spellcheck="false" />
+          <button type="button" id="btnClearSearch" class="btn-clear-search" title="Clear search" style="display:none;">✕</button>
+          <kbd class="search-kbd-hint" title="Press Ctrl + K to focus search">Ctrl K</kbd>
+        </div>
+
+        <!-- Custom Smart Dropdown Panel (Spotlight Real-time Search) -->
+        <div id="smartSearchDropdown" class="smart-search-dropdown" style="display:none;">
+          <div class="dropdown-header">
+            <span id="dropdownHeaderTitle">📁 Recent Costed LCs</span>
+            <span class="dropdown-header-tip">↑↓ navigate • ↵ load • Esc</span>
+          </div>
+          <div id="smartSearchResultsList" class="search-results-list">
+            <!-- Dynamically populated rich LC cards -->
+          </div>
+          <div class="dropdown-footer">
+            <span id="dropdownCountBadge" class="dropdown-footer-text">Total 0 LCs available</span>
+            <button type="button" id="btnRefreshSearchIndex" class="btn-dropdown-action" title="Refresh records from Local Drive and Cloud">🔄 Refresh</button>
+          </div>
+        </div>
+
+        <button id="btnLoadFromCloud" class="btn-head btn-head-success"
+          title="Load selected LC (Enter)">
+          <span>📂 Load</span>
+        </button>
+        <button id="btnSaveToCloud" class="btn-head btn-head-cloud" title="Sync &amp; Lock to Google Sheets Blockchain">
+          <span>☁️ Sync Sheets</span>
+        </button>
+        <div id="cloudSyncStatus" class="cloud-status-pill" title="Click to view/change Google Sheets connection">
+          <span id="cloudStatusText">☁️ Offline</span>
+        </div>
+        <button id="btnCloudConfig" class="btn-head" title="Configure Google Sheets Web App URL">
+          <span>⚙️ Link</span>
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <!-- 💾 SAVE LC — Primary Action Button (System Serial, explicit save) -->
+        <button id="btnSaveLc" class="btn-head btn-save-lc" title="Save &amp; backup this LC to Local Drive (D:\AI) and Google Sheets">
+          <span>💾 Save LC</span>
+        </button>
+
+        <label for="excelFileInput" class="btn-head btn-head-primary cursor-pointer" title="Open .xlsx file">
+          <span>📊 Open Excel</span>
+        </label>
+        <input type="file" id="excelFileInput" accept=".xlsx, .xls" style="display:none;" />
+
+        <button id="btnExportExcel" class="btn-head" title="Export current sheet to Excel (.xlsx)">
+          <span>📥 Export</span>
+        </button>
+        <button id="btnLoadSample" class="btn-head" title="Load LC-11945 standard sample">
+          <span>⚡ LC-11945</span>
+        </button>
+        <button id="btnLoadSplitSample" class="btn-head" title="Load LC-10448 split rate sample">
+          <span>🔀 Split Rate</span>
+        </button>
+        <button id="btnNewShipment" class="btn-head" title="Clear and start new LC">
+          <span>✨ New LC</span>
+        </button>
+        <button id="btnToggleFormulas" class="btn-head" title="View paper formulas reference">
+          <span>💡 Formulas</span>
+        </button>
+        <button id="btnPrint" class="btn-head btn-head-primary" title="Print official costing sheet or Save as PDF">
+          <span>🖨️ Print / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Executive System Status Bar with Dual LED Signals & Costing Serial Tracking -->
+  <div class="system-status-bar no-print">
+    <div class="status-bar-left">
+      <!-- Costing Serial Number — System Generated, Read-Only -->
+      <div class="status-item serial-item" title="System-generated Costing Serial Number">
+        <span class="status-lbl">Costing SL:</span>
+        <span id="costingSerialDisplay" class="status-serial-badge">CST-001</span>
+      </div>
+
+      <!-- Total LCs Costed Counter -->
+      <div class="status-item count-item" id="btnViewCostedHistory"
+        title="Total LCs costed &amp; stored across Local Drive and Google Sheets">
+        <span class="status-icon">📁</span>
+        <span class="status-lbl">Costed LCs:</span>
+        <strong id="statTotalCostedCount" class="status-count-badge">0</strong>
+      </div>
+
+      <!-- Last Saved Timestamp -->
+      <div class="status-item last-save-item">
+        <span class="status-lbl">Last Saved:</span>
+        <span id="statLastSaveTime" class="status-time">Never</span>
+      </div>
+    </div>
+
+    <div class="status-bar-right">
+      <!-- Dual Status Signal Lights as requested -->
+      <!-- Light 1: Local PC Drive Storage (D:\AI) -->
+      <div id="signalLightLocal" class="status-signal-pill signal-green"
+        title="Local PC Drive (D:\AI) Live Storage Signal (Green = Saved, Red = Error)">
+        <span class="signal-dot" id="dotLocal"></span>
+        <span class="signal-name">Local (D:\AI):</span>
+        <span class="signal-state" id="textLocal">Checking...</span>
+      </div>
+
+      <!-- Light 2: Google Spreadsheet Cloud Sync -->
+      <div id="signalLightCloud" class="status-signal-pill signal-green"
+        title="Google Spreadsheet Cloud Sync Signal (Green = Synced, Red = Error)">
+        <span class="signal-dot" id="dotCloud"></span>
+        <span class="signal-name">Sheet:</span>
+        <span class="signal-state" id="textCloud">Checking...</span>
+      </div>
+
+      <button id="btnRetrySyncAll" class="btn-micro-status" title="Force save to both D:\AI Drive and Google Sheets now">
+        ⚡ Save Both Now
+      </button>
+    </div>
+  </div>
+
+  <!-- Printable Header (Visible only when printing) -->
+  <div class="print-only-header">
+    <div class="print-brand">
+      <h2>PAPER IMPORT LANDING COST &amp; UNIT PRICING SHEET</h2>
+      <p id="printConsignmentMeta">SL NO: N/A | LC NO: N/A | BRAND: N/A | TOTAL MT: N/A | DATE: N/A</p>
+    </div>
+  </div>
+
+  <main class="dashboard-container">
+    <!-- Main Two-Panel Layout Matching Wireframe -->
+    <div class="main-dashboard-grid">
+      <!-- Left Panel: Box 1 (Top) + Box 2 (Bottom) enclosed in a solid border -->
+      <div class="left-wireframe-panel">
+        <!-- 1. LC Configuration Box -->
+        <section class="wireframe-box1">
+          <div class="section-header-row">
+            <span class="section-tag"><span class="tag-num">1</span> LC Parameters &amp; Rates</span>
+            <div class="section-actions no-print">
+              <label class="switch-label-mini" for="isSplitRateToggle" title="Enable Split Rate mode">
+                <input type="checkbox" id="isSplitRateToggle" />
+                <span class="switch-slider"></span>
+                <span class="switch-text font-bold">Split Rate</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="lc-wireframe-grid">
+            <!-- Row 1 -->
+            <div class="wf-field">
+              <label for="lcNo">Lc. No.</label>
+              <input type="text" id="lcNo" value="11945" class="wf-input mono font-bold" placeholder="LC NO" />
+            </div>
+            <div class="wf-field">
+              <label for="brandTitle">Brand/Title</label>
+              <input type="text" id="brandTitle" value="Coated Paper" class="wf-input" placeholder="Brand/Title" />
+            </div>
+
+            <!-- Row 2 -->
+            <div class="wf-field">
+              <label for="piMt1">PI MT (1)</label>
+              <input type="number" id="piMt1" step="0.0001" value="88.7608" class="wf-input mono" />
+            </div>
+            <div class="wf-field">
+              <label for="piMt2">PI MT (2)</label>
+              <input type="number" id="piMt2" step="0.0001" value="0" class="wf-input mono" />
+            </div>
+
+            <!-- Row 3 -->
+            <div class="wf-field highlight-wf-field">
+              <label for="totalMtInput">Total Mt</label>
+              <input type="number" id="totalMtInput" step="0.0001" value="88.7608" class="wf-input mono font-bold"
+                title="Edit Total MT directly" onfocus="this.select()" />
+            </div>
+            <div class="wf-field">
+              <label for="docValueBdtInput">Doc. Value</label>
+              <input type="number" step="0.01" id="docValueBdtInput" class="wf-input mono font-bold"
+                onfocus="this.select()" />
+            </div>
+
+            <!-- Row 4 -->
+            <div class="wf-field">
+              <label for="lcPriceUsd">Lc. Rate</label>
+              <input type="number" id="lcPriceUsd" step="1" value="650" class="wf-input mono" onfocus="this.select()" />
+            </div>
+            <div class="wf-field">
+              <label for="exchangeRate">Ex. Rate</label>
+              <input type="number" id="exchangeRate" step="0.01" value="122.35" class="wf-input mono"
+                onfocus="this.select()" />
+            </div>
+
+            <!-- Row 5 -->
+            <div class="wf-field">
+              <label for="ttUsd">Total TT</label>
+              <input type="number" id="ttUsd" step="0.01" value="8876.08" class="wf-input mono"
+                onfocus="this.select()" />
+            </div>
+            <div class="wf-field">
+              <label for="ttExchangeRate">TT Ex. Rate</label>
+              <input type="number" id="ttExchangeRate" step="0.01" value="126.20" class="wf-input mono"
+                onfocus="this.select()" />
+            </div>
+          </div>
+
+          <!-- Date, Costing SL & Landed Rate Summary Row -->
+          <div class="wf-summary-bar">
+            <div class="wf-meta-row">
+              <div class="wf-field-inline">
+                <label for="box1CostingSerial">SL No:</label>
+                <span id="box1CostingSerial" class="wf-serial-badge mono" title="Costing Serial Number (System Generated)">CST-001</span>
+              </div>
+              <div class="wf-field-inline">
+                <label for="importDate">Date:</label>
+                <input type="date" id="importDate" class="wf-input wf-date-input" />
+              </div>
+            </div>
+            <div class="wf-rate-badge">
+              <span class="wf-rate-title">⚡ Landed / MT:</span>
+              <div class="wf-rate-vals">
+                <strong id="statPerMtCost" class="mono font-bold">৳0.00</strong>
+                <span id="statPerKgCost" class="mono text-xs">(৳0.00/KG)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Costing Table Box -->
+        <section class="wireframe-box2">
+          <div class="section-header-row">
+            <span class="section-tag"><span class="tag-num">2</span> Landed Costing Table (BDT)</span>
+            <div class="section-actions no-print">
+              <button id="btnRecalcExpenses" class="btn-micro" title="Re-sum lines">🔄 Re-sum</button>
+              <button id="btnAddExpense" class="btn-micro btn-micro-primary" title="Add line">+ Add</button>
+            </div>
+          </div>
+
+          <div class="expenses-table-scroll">
+            <table class="wf-expenses-table" id="expensesTable">
+              <tbody id="expensesTableBody">
+                <!-- 12 expense rows dynamically injected -->
+              </tbody>
+              <tfoot>
+                <tr class="wf-foot-row">
+                  <td colspan="2" class="text-right font-bold pr-2">Grand Total Expenses:</td>
+                  <td>
+                    <input type="number" step="0.01" id="totalExpensesInput" class="wf-input mono font-bold text-right"
+                      style="background-color: #fffbeb;" title="Directly edit Total Expenses" onfocus="this.select()" />
+                  </td>
+                  <td class="no-print"></td>
+                </tr>
+                <tr class="wf-foot-row">
+                  <td colspan="2" class="text-right text-muted pr-2">Per MT Costing (BDT):</td>
+                  <td>
+                    <input type="number" step="0.01" id="costPerMtInput"
+                      class="wf-input mono font-bold text-primary text-right" style="background-color: #eff6ff;"
+                      title="Directly edit Per MT rate" onfocus="this.select()" />
+                  </td>
+                  <td class="no-print"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Panel: Box 3 (Master Paper Items Table) enclosed in a solid border -->
+      <section class="right-wireframe-panel wireframe-box3">
+        <div class="section-header-row">
+          <span class="section-tag"><span class="tag-num">3</span> Paper Items &amp; Exact Unit Pricing Table</span>
+          <div class="section-actions no-print">
+            <button id="btnSyncMt" class="btn-micro" title="Sync Items MT into Total MT">🔄 Sync MT</button>
+            <button id="btnAddItem" class="btn-micro btn-micro-primary" title="Add paper item">+ Add Item</button>
+          </div>
+        </div>
+
+        <div class="items-table-scroll">
+          <table class="wf-items-table" id="masterItemsTable">
+            <thead>
+              <tr>
+                <th style="width: 4%;" class="text-center">#</th>
+                <th style="width: 8%;">GSM</th>
+                <th style="width: 12%;">Size</th>
+                <th style="width: 12%;">Dimensions</th>
+                <th style="width: 15%;">Packaging ✎</th>
+                <th style="width: 10%;">MT ✎</th>
+                <th id="thActualRate" style="width: 8%; display:none;">Mill $</th>
+                <th style="width: 14%;">Cost / MT</th>
+                <th style="width: 10%;">Cost / KG</th>
+                <th style="width: 14%;">Unit Price</th>
+                <th style="width: 8%;">Status</th>
+                <th style="width: 3%;" class="text-center no-print">✕</th>
+              </tr>
+            </thead>
+            <tbody id="masterItemsTableBody">
+              <!-- Dynamically injected item rows -->
+            </tbody>
+            <tfoot>
+              <tr class="wf-total-row">
+                <td colspan="5" class="text-right font-bold">Total Items MT:</td>
+                <td><strong id="totalItemMtDisplay" class="mono font-bold text-primary">0.00 MT</strong></td>
+                <td colspan="6"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Visualization Upgrades: Consignment Analytics & Profit Quotation Simulator -->
+        <div class="wf-analytics-panel">
+          <!-- Top Executive Metrics Strip -->
+          <div class="analytics-header">
+            <div class="analytics-title">
+              <span class="analytics-icon">📊</span>
+              <strong>Consignment Analytics &amp; Quotation Simulator</strong>
+            </div>
+            <div class="analytics-kpis">
+              <div class="kpi-pill" title="Total Consignment Investment in BDT">
+                <span class="kpi-lbl">Total Outlay:</span>
+                <strong id="kpiTotalExpense" class="mono font-bold text-dark">৳0.00</strong>
+              </div>
+              <div class="kpi-pill" title="Customs Duty &amp; Regulatory Tax Ratio">
+                <span class="kpi-lbl">Duty Burden:</span>
+                <strong id="kpiDutyShare" class="mono font-bold text-danger">0.0%</strong>
+              </div>
+              <div class="kpi-pill" title="Total Production Volume in Reams/Packets">
+                <span class="kpi-lbl">Total Yield:</span>
+                <strong id="kpiTotalYield" class="mono font-bold text-success">0 Units</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Analytics Grid -->
+          <div class="analytics-grid">
+            <!-- Left: Dynamic Expense Share Donut & Ranked Progress Bars -->
+            <div class="analytics-sub-card">
+              <div class="sub-card-header">
+                <span>💰 Landed Expense Breakdown</span>
+                <span class="text-xs text-muted">Cost Component %</span>
+              </div>
+              <div class="expense-breakdown-body">
+                <div class="donut-chart-box">
+                  <svg id="expenseDonutSvg" viewBox="0 0 100 100" class="donut-svg">
+                    <!-- Dynamic SVG Donut Slices -->
+                  </svg>
+                  <div class="donut-center-label">
+                    <span class="d-sub">LANDED</span>
+                    <span class="d-main" id="donutTotalCost">100%</span>
+                  </div>
+                </div>
+                <div class="ranked-bars-list" id="rankedExpenseList">
+                  <!-- Dynamically rendered progress bars -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Interactive Profit Margin & Quotation Simulator -->
+            <div class="analytics-sub-card">
+              <div class="sub-card-header flex-between">
+                <span>📈 Profit Margin &amp; Quotation Simulator</span>
+                <div class="margin-presets no-print">
+                  <span class="text-xs font-semibold mr-1">Markup:</span>
+                  <button type="button" class="btn-preset active" data-margin="5">5%</button>
+                  <button type="button" class="btn-preset" data-margin="8">8%</button>
+                  <button type="button" class="btn-preset" data-margin="10">10%</button>
+                  <button type="button" class="btn-preset" data-margin="12">12%</button>
+                  <button type="button" class="btn-preset" data-margin="15">15%</button>
+                  <input type="number" id="customMarginInput" class="margin-custom-box mono" value="5" min="0" max="100"
+                    step="0.5" title="Custom Markup %" />
+                  <span class="text-xs font-bold">%</span>
+                </div>
+              </div>
+              <div class="profit-sim-scroll">
+                <table class="wf-sim-table">
+                  <thead>
+                    <tr>
+                      <th>Paper Item</th>
+                      <th class="text-right">Cost/Unit</th>
+                      <th class="text-right highlight-sell">Quote / Unit</th>
+                      <th class="text-right highlight-profit">Profit/Unit</th>
+                      <th class="text-right">Quote/Sheet</th>
+                    </tr>
+                  </thead>
+                  <tbody id="profitSimTableBody">
+                    <!-- Dynamic profit simulation rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Hidden Formulas Modal / Popup (Opens on clicking 💡 Formulas) -->
+    <div id="formulasModal" class="modal-overlay" style="display: none;">
+      <div class="modal-box">
+        <div class="modal-header flex-between">
+          <span class="font-bold">💡 Standard Paper Mathematics & Trade Sizes</span>
+          <button id="btnCloseModal" class="btn-del" style="font-size: 1.1rem;">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="info-grid-compact">
+            <div class="info-box-compact">
+              <h4>📏 Standard Trade Sizes:</h4>
+              <div class="tag-cloud">
+                <span class="tag-item"><strong>DD:</strong> 23" × 36" (500s)</span>
+                <span class="tag-item"><strong>DC:</strong> 20" × 30" (500s)</span>
+                <span class="tag-item"><strong>25x37:</strong> 25" × 37" (500s)</span>
+                <span class="tag-item"><strong>AC:</strong> 22" × 28" (PKT 100s)</span>
+                <span class="tag-item"><strong>COL.CARD / SOLID:</strong> 22" × 28" (PKT 100s)</span>
+                <span class="tag-item"><strong>20x30.5 / 21x30.5:</strong> Board (PKT 100s)</span>
+                <span class="tag-item"><strong>30x40 / 31x43:</strong> Large Board (250s)</span>
+              </div>
+            </div>
+            <div class="info-box-compact">
+              <h4>📐 Formulas:</h4>
+              <div class="formula-list">
+                <div><code>Single Sheet (g) = (W" × L" × GSM) ÷ 1550</code></div>
+                <div><code>Ream (500s in KG) = (W" × L" × GSM) ÷ 3100</code></div>
+                <div><code>Half Ream (250s in KG) = Ream Weight ÷ 2</code></div>
+                <div><code>Packet (100s in KG) = Ream Weight ÷ 5</code></div>
+                <div><code>Units in 1 MT = 1000 ÷ Unit Weight (KG)</code></div>
+                <div><code>Unit Price = Landed Cost per MT ÷ Units per MT</code></div>
+                <div><code>Single Sheet Price = Unit Price ÷ (500, 250, or 100)</code></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cloud Web App URL Configuration Modal -->
+    <div id="modalCloudConfig" class="modal-overlay" style="display: none;">
+      <div class="modal-box">
+        <div class="modal-header flex-between">
+          <span class="font-bold">☁️ Connect Google Sheets Database</span>
+          <button id="btnCloseCloudModal" class="btn-del" style="font-size: 1.1rem;">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="margin-bottom: 8px; font-size: 0.82rem; color: var(--slate-700);">
+            Enter your deployed Google Apps Script <strong>Web App URL</strong> below to enable live cloud sync, LC
+            search, and permanent blockchain locking:
+          </p>
+          <div style="margin-bottom: 10px;">
+            <input type="url" id="inputWebAppUrl" class="wf-input"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              style="width: 100%; height: 32px; font-size: 0.82rem;" />
+          </div>
+          <div class="flex-between">
+            <button id="btnTestCloudConnection" class="btn-head">🔄 Test Connection</button>
+            <button id="btnSaveCloudUrl" class="btn-head btn-head-primary">💾 Save &amp; Connect</button>
+          </div>
+          <div id="cloudTestResult" style="margin-top: 10px; font-size: 0.78rem; display: none;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- SheetJS Library for Excel Import/Export -->
+  <script src="xlsx.full.min.js"></script>
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+
+</html>
